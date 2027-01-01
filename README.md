@@ -182,3 +182,68 @@ All profiles are pre-configured to point to the live HTTPS Vercel API:
 | Preview APK | `npx eas build --profile preview --platform android` | Installable Android `.apk` |
 | Production (Android) | `npx eas build --profile production --platform android` | Play Store `.aab` (auto-increment) |
 | Production (iOS) | `npx eas build --profile production --platform ios` | App Store distribution |
+
+---
+
+## Packages & Versions (All Projects)
+
+### Mobile Frontend (`english-vocabulary-articulation-app` v`1.0.0`)
+| Package | Version | Purpose |
+|---|---|---|
+| `expo` | `~58.1.5` | Managed React Native framework & SDK |
+| `react` | `19.3.0` | UI library |
+| `react-native` | `0.88.2` | Native mobile runtime |
+| `@react-navigation/native` | `^7.5.5` | Core navigation container |
+| `@react-navigation/native-stack` | `^7.22.0` | Native stack screens |
+| `@react-navigation/bottom-tabs` | `^7.24.0` | Bottom tab navigator (`FloatingTabBar`) |
+| `@expo/vector-icons` | `^15.0.2` | Ionicons icon set |
+| `axios` | `^1.23.0` | Centralized REST API client & JWT interceptor |
+| `expo-audio` | `~58.0.12` | Voice recording, metering & Sarvam WAV playback |
+| `expo-secure-store` | `~58.0.4` | Encrypted token & session persistence |
+| `expo-speech` | `~58.0.4` | On-device TTS fallback |
+| `expo-status-bar` | `~58.0.6` | Status bar control |
+| `react-native-safe-area-context` | `~5.11.1` | Notch & Android 3-button safe-area insets |
+| `react-native-screens` | `~4.31.0` | Native screen optimization |
+| `EAS CLI` (`eas.json`) | `>= 28.5.0` | Cloud APK / AAB / iOS builds |
+
+### Web Admin Panel (`english-articulation-admin` v`1.0.0`)
+| Package | Version | Type |
+|---|---|---|
+| `react` / `react-dom` | `^19.0.0` | dependency |
+| `axios` | `^1.7.9` | dependency |
+| `firebase` | `^13.5.1` | dependency |
+| `lucide-react` | `^0.469.0` | dependency |
+| `vite` | `^6.0.7` | devDependency |
+| `@vitejs/plugin-react` | `^4.3.4` | devDependency |
+
+### Backend API (`english-articulation-backend` v`1.0.0`, Node `>=18.0.0`)
+| Package | Version | Type |
+|---|---|---|
+| `express` | `^4.21.2` | dependency |
+| `mongoose` | `^8.9.5` | dependency |
+| `axios` | `^1.7.9` | dependency |
+| `bcryptjs` | `^2.4.3` | dependency |
+| `cors` | `^2.8.5` | dependency |
+| `dotenv` | `^16.4.7` | dependency |
+| `ejs` | `^7.0.2` | dependency |
+| `express-rate-limit` | `^7.5.0` | dependency |
+| `helmet` | `^8.0.0` | dependency |
+| `joi` | `^17.13.3` | dependency |
+| `jsonwebtoken` | `^9.0.2` | dependency |
+| `morgan` | `^1.10.0` | dependency |
+| `multer` | `^1.4.5-lts.2` | dependency |
+| `jest` | `^29.7.0` | devDependency |
+| `nodemon` | `^3.1.9` | devDependency |
+| `supertest` | `^7.0.0` | devDependency |
+
+### AI Tools, Speech APIs & Model Versions
+| Capability | Provider / Tool | Model / API Version | Status |
+|---|---|---|---|
+| **AI Voice Agent & Feedback (LLM)** | Sarvam AI | `sarvam-105b-conversations` | Live (primary) |
+| **Text-to-Speech (TTS)** | Sarvam AI | `bulbul:v3` | Live (primary) |
+| **Speech-to-Text (STT)** | Sarvam AI | `saarika:v2.5` | Live (primary) |
+| **Translation** | Sarvam AI | `mayura:v1` | Live (primary) |
+| **AI Feedback / Role-Play** | OpenAI | `gpt-4o-mini` | Optional (if active key set) |
+| **Speech-to-Text** | Google Cloud STT | REST `v1` | Optional fallback |
+| **Translation** | Google Cloud Translate | REST `v2` | Optional fallback |
+| **Device TTS Fallback** | `expo-speech` | `~58.0.4` | Built-in mobile fallback |
