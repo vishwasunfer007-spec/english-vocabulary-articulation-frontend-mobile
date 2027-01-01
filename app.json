@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "English Articulation",
+    "slug": "english-articulation-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/applogo.png",
+    "splash": {
+      "image": "./assets/applogo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.englisharticulation.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Microphone access is used only when you choose to record speaking practice.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.englisharticulation.app",
+      "permissions": [
+        "RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/applogo.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/applogo.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-audio"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c1957388-4b16-4cfa-9720-63b6adb6f03e"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 28.5.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_USE_LOCAL_API": "false",
+        "EXPO_PUBLIC_API_URL": "https://english-vocabulary-articulation-api.vercel.app/api/v1"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_USE_LOCAL_API": "false",
+        "EXPO_PUBLIC_API_URL": "https://english-vocabulary-articulation-api.vercel.app/api/v1"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "distribution": "store"
+      },
+      "env": {
+        "EXPO_PUBLIC_USE_LOCAL_API": "false",
+        "EXPO_PUBLIC_API_URL": "https://english-vocabulary-articulation-api.vercel.app/api/v1"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
