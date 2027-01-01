@@ -4,6 +4,38 @@ Cross-platform mobile app built with **React Native + Expo SDK 58 (JavaScript + 
 
 ---
 
+## Full Project Overview
+
+The **English Vocabulary & Articulation App** helps students, job seekers, and working professionals build vocabulary and speak clearly and confidently in **10–15 minutes a day**. It is organized as three connected repositories sharing one live REST API:
+
+| Part | Stack & Hosting | Repository / Live Link |
+|---|---|---|
+| **Mobile App** *(this repo)* | React Native + Expo SDK 58 (EAS Builds) | [english-vocabulary-articulation-frontend-mobile](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-frontend-mobile) |
+| **Backend REST API** | Node.js + Express + MongoDB Atlas (Vercel) | [english-vocabulary-articulation-apis](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-apis) • [Live API](https://english-vocabulary-articulation-api.vercel.app/api/v1) |
+| **Web Admin Panel** | React 19 + Vite 6 (Firebase Hosting) | [english-vocabulary-articulation-admin](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-admin) • `englishvoca-admin` |
+
+```mermaid
+flowchart LR
+  M["Mobile App\n(Expo / React Native)"] -->|HTTPS REST / JWT| API["Backend API\n(Express on Vercel)"]
+  A["Web Admin Panel\n(React + Vite on Firebase)"] -->|HTTPS REST / Admin JWT| API
+  API --> DB[("MongoDB Atlas\n(Mongoose)")]
+  API --> SA["Sarvam AI\n105B Agent • bulbul:v3 TTS\nsaarika:v2.5 STT • mayura:v1 Translate"]
+```
+
+### 10-Line Product Plan Coverage
+1. **Goal:** Build vocabulary and speaking confidence in **10–15 min/day**.
+2. **Users:** Students, job seekers, and working professionals (especially non-native English speakers).
+3. **Onboarding:** Short vocabulary & speaking placement test sets level, goal, daily target & language.
+4. **Daily Vocabulary:** Daily words with simple meanings, **Hindi & Tamil** support, examples, synonyms/antonyms & audio (`0.6x` slow option).
+5. **Retention:** Spaced-repetition flashcards, daily quizzes, and sentence-making practice.
+6. **Articulation:** Record & replay voice with syllable stress guides, WPM pace & STT accuracy checks.
+7. **Speaking Practice:** **Gemini Live–style AI Voice Call** (`Interviews`, `Meetings`, `Daily Chat`, `1-Min Talk`), Auto Mic, barge-in, Quick Speak & Speak + Translate.
+8. **Motivation:** Streaks, badges, 7-day progress charts, and Weekly (7-day) & 30-day challenges.
+9. **Tech:** React Native/Expo + Express + MongoDB Atlas + live **Sarvam AI** (all keys stored only on backend).
+10. **Launch:** Free Pilot (50–100 beta users) with in-app feedback, upcoming Pro plan, and full Web Admin CMS.
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
