@@ -1,10 +1,20 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../styles/theme';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, shadows, spacing, typography } from '../styles/theme';
 
-const LoadingView = ({ message = 'Loading...' }) => (
+const APP_LOGO = require('../../assets/applogo.png');
+
+const LoadingView = ({ message = 'Loading...', showBrand = true }) => (
   <View style={styles.container}>
-    <ActivityIndicator size="large" color={colors.primary} />
+    {showBrand ? (
+      <View style={styles.brandWrap}>
+        <View style={styles.logoFrame}>
+          <Image source={APP_LOGO} style={styles.logo} resizeMode="cover" />
+        </View>
+        <Text style={styles.brandName}>English Vocabulary & Articulation</Text>
+      </View>
+    ) : null}
+    <ActivityIndicator size="large" color={colors.primary} style={styles.spinner} />
     <Text style={styles.text}>{message}</Text>
   </View>
 );
@@ -17,9 +27,38 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing.xl,
   },
+  brandWrap: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  logoFrame: {
+    ...shadows.card,
+    width: 84,
+    height: 84,
+    borderRadius: 24,
+    padding: 4,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+  },
+  logo: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+  },
+  brandName: {
+    ...typography.heading,
+    fontSize: 17,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  spinner: {
+    marginTop: spacing.xs,
+  },
   text: {
     ...typography.caption,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
+    textAlign: 'center',
   },
 });
 

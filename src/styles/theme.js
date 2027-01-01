@@ -1,43 +1,58 @@
-// Duolingo-inspired vibrant, friendly, tactile design tokens for React Native StyleSheet.
+// Hybrid Neumorphism + Glassmorphism (Frosted Soft UI) Mobile Theme
+// Official Brand Palette: Royal Blue (#0088FF), Sky Cyan (#00A8F3),
+// Bookmark Gold (#FFB703), Deep Navy (#0A1D4E), Soft Ice Blue (#E6EEF8)
 export const colors = {
-  // Iconic playful palette
-  primary: '#58CC02',
-  primaryDark: '#46A302',
-  primaryLight: '#E5F9D4',
+  // Primary — Brand Royal Blue
+  primary: '#0088FF',
+  primaryDark: '#005EC4',
+  primaryLight: 'rgba(227, 242, 255, 0.85)',
 
-  secondary: '#1CB0F6',
-  secondaryDark: '#1899D6',
-  secondaryLight: '#DCF3FE',
+  // Secondary — Brand Sky Cyan
+  secondary: '#00A8F3',
+  secondaryDark: '#0080C2',
+  secondaryLight: 'rgba(216, 241, 255, 0.82)',
 
-  accent: '#FFC800',
-  accentDark: '#E5B400',
-  accentLight: '#FFF6CC',
+  // Accent — Brand Bookmark Gold
+  accent: '#FFB703',
+  accentDark: '#D99300',
+  accentLight: 'rgba(255, 243, 204, 0.88)',
 
-  streak: '#FF9600',
-  streakDark: '#E08200',
-  streakLight: '#FFF0D6',
+  // Streak / Highlight
+  streak: '#FF9E00',
+  streakDark: '#CC7A00',
+  streakLight: 'rgba(255, 240, 209, 0.88)',
 
-  purple: '#CE82FF',
-  purpleDark: '#A560E8',
-  purpleLight: '#F3E5FF',
+  // Complementary soft royal violet
+  purple: '#5B6CFF',
+  purpleDark: '#3E4BD1',
+  purpleLight: 'rgba(229, 233, 255, 0.85)',
 
-  danger: '#FF4B4B',
-  dangerDark: '#EA2B2B',
-  dangerLight: '#FFE5E5',
+  // Semantic feedback
+  danger: '#E63946',
+  dangerDark: '#C12734',
+  dangerLight: 'rgba(252, 230, 232, 0.9)',
 
-  success: '#58CC02',
-  successLight: '#E5F9D4',
+  success: '#16A34A',
+  successLight: 'rgba(220, 252, 231, 0.88)',
 
-  // Crisp light neutral surfaces
+  // Pure #FFFFFF white canvas with soft frosted Glass + Neumorphic surfaces
   background: '#FFFFFF',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F7F7F7',
-  border: '#E5E5E5',
-  borderDark: '#CECECE',
+  surface: 'rgba(255, 255, 255, 0.88)',
+  surfaceSolid: '#FFFFFF',
+  surfaceAlt: 'rgba(241, 246, 253, 0.90)',
+  glassSurface: 'rgba(255, 255, 255, 0.78)',
+  glassBorder: 'rgba(218, 232, 248, 0.95)',
+  glassBlue: 'rgba(0, 136, 255, 0.92)',
+  neuHighlight: '#FFFFFF',
+  neuShadow: '#C2D3E8',
+  neuShadowSoft: 'rgba(182, 200, 224, 0.72)',
+  border: 'rgba(218, 231, 246, 0.95)',
+  borderDark: '#B8CBE2',
 
-  text: '#3C3C3C',
-  textSecondary: '#777777',
-  textMuted: '#AFAFAF',
+  // Deep Navy text matching logo wordmark & mic
+  text: '#0A1D4E',
+  textSecondary: '#3E547D',
+  textMuted: '#6E83A6',
   textOnPrimary: '#FFFFFF',
 };
 
@@ -52,10 +67,10 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 18,
-  xl: 24,
+  sm: 12,
+  md: 16,
+  lg: 22,
+  xl: 28,
   pill: 999,
 };
 
@@ -66,14 +81,67 @@ export const typography = {
   subheading: { fontSize: 15, fontWeight: '700', color: colors.text },
   body: { fontSize: 15, fontWeight: '500', color: colors.text, lineHeight: 22 },
   caption: { fontSize: 13, fontWeight: '500', color: colors.textSecondary, lineHeight: 18 },
-  label: { fontSize: 12, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.8 },
+  label: { fontSize: 12, fontWeight: '800', color: colors.textMuted, letterSpacing: 0.7 },
 };
 
+// Hybrid Neumorphism + Glassmorphism presets (cross-platform iOS & Android)
 export const shadows = {
+  // Primary frosted glass + soft raised Neumorphic card
   card: {
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1.2,
+    borderLeftWidth: 1.2,
+    borderRightWidth: 1.2,
+    borderBottomWidth: 2,
+    borderTopColor: 'rgba(232, 241, 252, 0.95)',
+    borderLeftColor: 'rgba(232, 241, 252, 0.95)',
+    borderRightColor: 'rgba(212, 226, 244, 0.9)',
+    borderBottomColor: colors.neuShadowSoft,
+    shadowColor: '#8DA8C9',
+    shadowOffset: { width: 3, height: 7 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  // Small frosted raised control (pills, audio circles, chips)
+  raisedSm: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1.5,
+    borderTopColor: 'rgba(230, 240, 252, 0.95)',
+    borderLeftColor: 'rgba(230, 240, 252, 0.95)',
+    borderRightColor: 'rgba(212, 226, 244, 0.9)',
+    borderBottomColor: colors.neuShadowSoft,
+    shadowColor: '#91ABCC',
+    shadowOffset: { width: 2, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 7,
+    elevation: 3,
+  },
+  // Recessed frosted well (inputs, progress tracks, info boxes)
+  inset: {
+    backgroundColor: colors.surfaceAlt,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.2,
+    borderBottomWidth: 1.2,
+    borderTopColor: 'rgba(162, 185, 214, 0.72)',
+    borderLeftColor: 'rgba(162, 185, 214, 0.65)',
+    borderRightColor: 'rgba(255, 255, 255, 0.85)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.92)',
+  },
+  // Extra-sheer glass panel (hero overlays, floating tab bar)
+  glass: {
+    backgroundColor: colors.glassSurface,
+    borderWidth: 1.4,
+    borderColor: colors.glassBorder,
+    shadowColor: '#6E8EB5',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 7,
   },
 };
 

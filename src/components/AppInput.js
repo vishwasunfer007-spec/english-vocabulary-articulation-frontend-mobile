@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../styles/theme';
 
 const AppInput = ({ label, error, style, inputStyle, ...props }) => (
   <View style={[styles.container, style]}>
@@ -23,12 +23,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
     marginBottom: spacing.xs,
+    marginLeft: 2,
   },
   input: {
+    ...shadows.inset,
     minHeight: 50,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 2,
-    borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -38,6 +37,8 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.danger,
+    borderTopColor: colors.danger,
+    borderLeftColor: colors.danger,
   },
   error: {
     marginTop: spacing.xs,

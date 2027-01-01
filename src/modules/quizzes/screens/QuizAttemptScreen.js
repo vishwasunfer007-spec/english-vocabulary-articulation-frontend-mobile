@@ -6,7 +6,7 @@ import LoadingView from '../../../components/LoadingView';
 import ProgressBar from '../../../components/ProgressBar';
 import ScreenContainer from '../../../components/ScreenContainer';
 import { fetchQuizById, submitQuizAttempt } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import { extractErrorMessage } from '../../../utils/formatters';
 
 const QuizAttemptScreen = ({ route, navigation }) => {
@@ -138,21 +138,21 @@ const styles = StyleSheet.create({
   qLabel: { ...typography.label, marginBottom: spacing.xs },
   prompt: { ...typography.subheading, marginBottom: spacing.md },
   option: {
+    ...shadows.raisedSm,
     padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     marginBottom: spacing.sm,
   },
   optionSelected: {
-    borderColor: colors.secondary,
-    borderBottomColor: colors.secondaryDark,
-    backgroundColor: colors.secondaryLight,
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    borderRightColor: colors.primaryDark,
+    borderBottomColor: colors.primaryDark,
+    shadowColor: colors.primaryDark,
   },
   optionText: { ...typography.body, fontSize: 15, fontWeight: '600' },
-  optionTextSelected: { color: colors.secondaryDark, fontWeight: '800' },
+  optionTextSelected: { color: colors.textOnPrimary, fontWeight: '800' },
   resultCard: {
     alignItems: 'center',
     marginBottom: spacing.lg,

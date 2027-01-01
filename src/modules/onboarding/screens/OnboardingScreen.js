@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import AppButton from '../../../components/AppButton';
 import AppCard from '../../../components/AppCard';
 import LoadingView from '../../../components/LoadingView';
+import ProgressBar from '../../../components/ProgressBar';
 import ScreenContainer from '../../../components/ScreenContainer';
 import { useAuth } from '../../../context/AuthContext';
 import { useAudioFeedback } from '../../../hooks/useAudioFeedback';
@@ -11,7 +13,7 @@ import {
   fetchOnboardingQuestions,
   submitOnboardingAssessment,
 } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import {
   capitalize,
   extractErrorMessage,
@@ -20,32 +22,41 @@ import {
   getDeviceTimezone,
 } from '../../../utils/formatters';
 
+const APP_LOGO = require('../../../../assets/applogo.png');
+
 const USER_GROUPS = [
-  { key: 'student', label: 'Student', defaultGoal: 'exams' },
-  { key: 'job_seeker', label: 'Job Seeker', defaultGoal: 'interviews' },
-  { key: 'working_professional', label: 'Working Professional', defaultGoal: 'workplace' },
-  { key: 'general', label: 'English Beginner', defaultGoal: 'everyday' },
+  { key: 'student', label: 'Student', icon: 'school-outline', defaultGoal: 'exams' },
+  { key: 'job_seeker', label: 'Job Seeker', icon: 'briefcase-outline', defaultGoal: 'interviews' },
+  { key: 'working_professional', label: 'Professional', icon: 'business-outline', defaultGoal: 'workplace' },
+  { key: 'general', label: 'Beginner', icon: 'leaf-outline', defaultGoal: 'everyday' },
 ];
 
+const GROUP_ICON_MAP = {
+  student: 'school-outline',
+  job_seeker: 'briefcase-outline',
+  working_professional: 'business-outline',
+  general: 'leaf-outline',
+};
+
 const GOALS = [
-  { key: 'everyday', label: 'Everyday English' },
-  { key: 'interviews', label: 'Job Interviews' },
-  { key: 'workplace', label: 'Workplace Meetings' },
-  { key: 'fluency', label: 'Speaking Fluency' },
-  { key: 'exams', label: 'Exams' },
+  { key: 'everyday', label: 'Everyday English', icon: 'chatbubbles-outline' },
+  { key: 'interviews', label: 'Job Interviews', icon: 'mic-outline' },
+  { key: 'workplace', label: 'Work Meetings', icon: 'people-outline' },
+  { key: 'fluency', label: 'Speaking Fluency', icon: 'sparkles-outline' },
+  { key: 'exams', label: 'Exams', icon: 'ribbon-outline' },
 ];
 
 const DAILY_TARGETS = [
-  { count: 5, minutes: 10 },
-  { count: 10, minutes: 13 },
-  { count: 15, minutes: 15 },
+  { count: 5, minutes: 10, tag: 'Light' },
+  { count: 10, minutes: 13, tag: 'Best' },
+  { count: 15, minutes: 15, tag: 'Fast' },
 ];
 
 const LANGUAGES = ['English', 'Hindi', 'Tamil'];
 const CONFIDENCE_OPTIONS = [
-  { key: 'shy', label: 'Still building confidence' },
-  { key: 'growing', label: 'Growing comfortable' },
-  { key: 'confident', label: 'Confident speaker' },
+  { key: 'shy', label: 'Building' },
+  { key: 'growing', label: 'Comfortable' },
+  { key: 'confident', label: 'Confident' },
 ];
 
 const OnboardingScreen = () => {
@@ -85,7 +96,14 @@ const OnboardingScreen = () => {
         } else {
           setQuestions(data.questions || []);
           setSpeakingPrompt(data.speakingPrompt || null);
-          if (data.userGroups?.length) setUserGroups(data.userGroups);
+          if (data.userGroups?.length) {
+            setUserGroups(
+              data.userGroups.map((g) => ({
+                ...g,
+                icon: GROUP_ICON_MAP[g.key] || 'person-outline',
+              }))
+            );
+          }
         }
       } catch (error) {
         Alert.alert('Could not load assessment', extractErrorMessage(error));
@@ -150,8 +168,11 @@ const OnboardingScreen = () => {
   if (placementResult) {
     const summary = placementResult.placementSummary || {};
     return (
-      <ScreenContainer contentStyle={styles.resultContainer}>
+      <ScreenContainer edges={['top']} contentStyle={styles.resultContainer}>
         <AppCard style={styles.resultCard}>
+          <View style={styles.resultIconWrap}>
+            <Ionicons name="trophy" size={34} color={colors.accent} />
+          </View>
           <Text style={styles.badge}>YOUR PERSONALIZED PLAN</Text>
           <Text style={styles.resultLevel}>
             {capitalize(placementResult.recommendedLevel || 'beginner')}
@@ -170,7 +191,7 @@ const OnboardingScreen = () => {
               <Text style={styles.summaryValue}>{formatGoalLabel(learningGoal)}</Text>
             </View>
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Vocabulary Score</Text>
+              <Text style={styles.summaryLabel}>Vocab Score</Text>
               <Text style={styles.summaryValue}>
                 {summary.vocabularyScore !== null && summary.vocabularyScore !== undefined
                   ? `${summary.vocabularyScore}%`
@@ -178,7 +199,7 @@ const OnboardingScreen = () => {
               </Text>
             </View>
             <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Speaking Pace</Text>
+              <Text style={styles.summaryLabel}>Speaking</Text>
               <Text style={styles.summaryValue}>
                 {summary.speakingWpm ? `${summary.speakingWpm} WPM` : capitalize(speakingConfidence)}
               </Text>
@@ -195,88 +216,158 @@ const OnboardingScreen = () => {
     );
   }
 
+  const totalSteps = questions.length + 2;
+  const completedSteps =
+    1 + Object.keys(answers).length + (speakingResult ? 1 : 0);
+
   return (
-    <ScreenContainer>
-      <Text style={styles.badge}>QUICK SETUP</Text>
+    <ScreenContainer edges={['top']}>
+      {/* Brand Header */}
+      <View style={styles.brandRow}>
+        <View style={styles.brandLogoFrame}>
+          <Image source={APP_LOGO} style={styles.brandLogo} resizeMode="cover" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.brandName}>English Vocabulary & Articulation</Text>
+          <Text style={styles.brandSub}>Personalised 10–15 min daily plan</Text>
+        </View>
+      </View>
+
+      {/* Top Progress Strip */}
+      <View style={styles.topHeader}>
+        <View style={styles.stepPill}>
+          <Text style={styles.badge}>QUICK SETUP</Text>
+        </View>
+        <Text style={styles.stepCounter}>
+          {Math.min(completedSteps, totalSteps)} / {totalSteps}
+        </Text>
+      </View>
+      <ProgressBar
+        progress={completedSteps / Math.max(1, totalSteps)}
+        color={colors.primary}
+        height={10}
+        style={styles.topProgress}
+      />
+
       <Text style={styles.title}>Personalise your learning plan</Text>
       <Text style={styles.subtitle}>
-        Set your profile, goal, and complete a short vocabulary + speaking check.
+        Choose your profile, daily pace, and complete a short vocabulary + speaking check.
       </Text>
 
+      {/* Profile / Goal / Target / Language Card */}
       <AppCard style={styles.card}>
         <Text style={styles.sectionTitle}>I am a...</Text>
-        <View style={styles.chipWrap}>
-          {userGroups.map((group) => (
-            <Pressable
-              key={group.key}
-              onPress={() => {
-                setUserGroup(group.key);
-                if (group.defaultGoal) setLearningGoal(group.defaultGoal);
-              }}
-              style={[styles.chip, userGroup === group.key && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, userGroup === group.key && styles.chipTextActive]}>
-                {group.label}
-              </Text>
-            </Pressable>
-          ))}
+        <View style={styles.grid2}>
+          {userGroups.map((group) => {
+            const active = userGroup === group.key;
+            return (
+              <Pressable
+                key={group.key}
+                onPress={() => {
+                  setUserGroup(group.key);
+                  if (group.defaultGoal) setLearningGoal(group.defaultGoal);
+                }}
+                style={[styles.tile2, active && styles.tileActive]}
+              >
+                <View style={[styles.tileIcon, active && styles.tileIconActive]}>
+                  <Ionicons
+                    name={group.icon || 'person-outline'}
+                    size={18}
+                    color={active ? colors.textOnPrimary : colors.primary}
+                  />
+                </View>
+                <Text style={[styles.tileText, active && styles.tileTextActive]} numberOfLines={1}>
+                  {group.label === 'Working Professional'
+                    ? 'Professional'
+                    : group.label === 'English Beginner'
+                      ? 'Beginner'
+                      : group.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <Text style={[styles.sectionTitle, styles.sectionGap]}>Learning Goal</Text>
         <View style={styles.chipWrap}>
-          {GOALS.map((goal) => (
-            <Pressable
-              key={goal.key}
-              onPress={() => setLearningGoal(goal.key)}
-              style={[styles.chip, learningGoal === goal.key && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, learningGoal === goal.key && styles.chipTextActive]}>
-                {goal.label}
-              </Text>
-            </Pressable>
-          ))}
+          {GOALS.map((goal) => {
+            const active = learningGoal === goal.key;
+            return (
+              <Pressable
+                key={goal.key}
+                onPress={() => setLearningGoal(goal.key)}
+                style={[styles.neuChip, active && styles.neuChipActive]}
+              >
+                <Ionicons
+                  name={goal.icon}
+                  size={15}
+                  color={active ? colors.textOnPrimary : colors.textSecondary}
+                />
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {goal.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <Text style={[styles.sectionTitle, styles.sectionGap]}>Daily Word Target</Text>
-        <View style={styles.chipWrap}>
-          {DAILY_TARGETS.map((item) => (
-            <Pressable
-              key={item.count}
-              onPress={() => setDailyWordTarget(item.count)}
-              style={[styles.chip, dailyWordTarget === item.count && styles.chipActive]}
-            >
-              <Text
-                style={[styles.chipText, dailyWordTarget === item.count && styles.chipTextActive]}
+        <View style={styles.grid3}>
+          {DAILY_TARGETS.map((item) => {
+            const active = dailyWordTarget === item.count;
+            return (
+              <Pressable
+                key={item.count}
+                onPress={() => setDailyWordTarget(item.count)}
+                style={[styles.targetTile, active && styles.tileActive]}
               >
-                {item.count} words/day (~{item.minutes} min)
-              </Text>
-            </Pressable>
-          ))}
+                <Text style={[styles.targetTag, active && { color: colors.primaryLight }]}>
+                  {item.tag}
+                </Text>
+                <Text style={[styles.targetCount, active && styles.tileTextActive]}>
+                  {item.count}
+                </Text>
+                <Text style={[styles.targetSub, active && { color: 'rgba(255,255,255,0.9)' }]}>
+                  ~{item.minutes} min
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Text style={styles.habitNote}>
-          Goal: Build vocabulary and speak clearly in just 10–15 minutes a day (words, audio,
-          flashcards, articulation drill, quiz, and a 1-minute talk).
-        </Text>
+
+        <View style={styles.habitWell}>
+          <Ionicons name="time-outline" size={16} color={colors.primary} />
+          <Text style={styles.habitNote}>
+            10–15 min/day routine: words, audio, flashcards, articulation drill, quiz & 1-min talk.
+          </Text>
+        </View>
 
         <Text style={[styles.sectionTitle, styles.sectionGap]}>Explanation Language</Text>
-        <View style={styles.chipWrap}>
-          {LANGUAGES.map((lang) => (
-            <Pressable
-              key={lang}
-              onPress={() => setPreferredLanguage(lang)}
-              style={[styles.chip, preferredLanguage === lang && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, preferredLanguage === lang && styles.chipTextActive]}>
-                {lang}
-              </Text>
-            </Pressable>
-          ))}
+        <View style={styles.grid3}>
+          {LANGUAGES.map((lang) => {
+            const active = preferredLanguage === lang;
+            return (
+              <Pressable
+                key={lang}
+                onPress={() => setPreferredLanguage(lang)}
+                style={[styles.langTile, active && styles.tileActive]}
+              >
+                <Text style={[styles.tileText, active && styles.tileTextActive]}>{lang}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </AppCard>
 
+      {/* Vocabulary Placement Questions */}
       {questions.map((question, index) => (
         <AppCard key={question.id} style={styles.card}>
-          <Text style={styles.questionLabel}>QUESTION {index + 1}</Text>
+          <View style={styles.qHeader}>
+            <Text style={styles.questionLabel}>QUESTION {index + 1}</Text>
+            {answers[question.id] ? (
+              <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+            ) : null}
+          </View>
           <Text style={styles.questionPrompt}>{question.prompt}</Text>
           {question.options.map((option) => {
             const selected = answers[question.id] === option;
@@ -286,6 +377,7 @@ const OnboardingScreen = () => {
                 onPress={() => setAnswers((prev) => ({ ...prev, [question.id]: option }))}
                 style={[styles.option, selected && styles.optionSelected]}
               >
+                <View style={[styles.radioDot, selected && styles.radioDotActive]} />
                 <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
                   {option}
                 </Text>
@@ -295,10 +387,13 @@ const OnboardingScreen = () => {
         </AppCard>
       ))}
 
+      {/* Speaking Self-Check */}
       {speakingPrompt ? (
         <AppCard style={styles.card}>
           <Text style={styles.questionLabel}>SPEAKING TEST</Text>
-          <Text style={styles.questionPrompt}>“{speakingPrompt.sentence}”</Text>
+          <View style={styles.sentenceWell}>
+            <Text style={styles.speakingSentence}>“{speakingPrompt.sentence}”</Text>
+          </View>
           <Text style={styles.helper}>{speakingPrompt.instruction}</Text>
 
           <View style={styles.audioActions}>
@@ -310,107 +405,278 @@ const OnboardingScreen = () => {
             />
             <AppButton
               title={isRecording ? `Stop (${durationSeconds}s)` : 'Record Voice'}
-              variant={isRecording ? 'danger' : 'secondary'}
+              variant={isRecording ? 'danger' : 'primary'}
               onPress={handleToggleSpeakingCheck}
               style={styles.audioBtn}
             />
-            {recordingUri ? (
-              <AppButton
-                title={isPlaying ? 'Playing' : 'Replay'}
-                variant="outline"
-                onPress={playRecording}
-                style={styles.replayBtn}
-              />
-            ) : null}
           </View>
 
+          {recordingUri ? (
+            <AppButton
+              title={isPlaying ? 'Playing...' : 'Replay My Recording'}
+              variant="outline"
+              onPress={playRecording}
+              style={{ marginBottom: spacing.sm }}
+            />
+          ) : null}
+
           {speakingResult?.pace ? (
-            <View style={styles.paceBox}>
+            <View style={styles.paceWell}>
               <Text style={styles.paceText}>
-                Estimated pace: {speakingResult.pace.wpm} WPM • {speakingResult.pace.label}
+                Pace: {speakingResult.pace.wpm} WPM • {speakingResult.pace.label}
               </Text>
             </View>
           ) : null}
 
           <Text style={[styles.sectionTitle, styles.sectionGap]}>How confident did you feel?</Text>
-          <View style={styles.chipWrap}>
-            {CONFIDENCE_OPTIONS.map((item) => (
-              <Pressable
-                key={item.key}
-                onPress={() => setSpeakingConfidence(item.key)}
-                style={[styles.chip, speakingConfidence === item.key && styles.chipActive]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    speakingConfidence === item.key && styles.chipTextActive,
-                  ]}
+          <View style={styles.grid3}>
+            {CONFIDENCE_OPTIONS.map((item) => {
+              const active = speakingConfidence === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => setSpeakingConfidence(item.key)}
+                  style={[styles.langTile, active && styles.tileActive]}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text style={[styles.confText, active && styles.tileTextActive]}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </AppCard>
       ) : null}
 
-      <AppButton title="See My Starting Level" onPress={handleSubmit} loading={submitting} />
+      <AppButton
+        title="See My Starting Level"
+        onPress={handleSubmit}
+        loading={submitting}
+        style={styles.submitBtn}
+      />
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  badge: { ...typography.label, color: colors.secondary, marginBottom: spacing.xs },
-  title: { ...typography.title, marginBottom: spacing.xs },
-  subtitle: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.lg },
-  card: { marginBottom: spacing.lg },
-  sectionTitle: { ...typography.subheading, marginBottom: spacing.sm },
-  sectionGap: { marginTop: spacing.lg },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.md,
   },
-  chipActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: '500', color: colors.textSecondary },
-  chipTextActive: { color: colors.primary, fontWeight: '700' },
-  questionLabel: { ...typography.label, marginBottom: spacing.xs },
-  questionPrompt: { ...typography.subheading, marginBottom: spacing.sm },
-  helper: { ...typography.caption, marginBottom: spacing.md },
+  brandLogoFrame: {
+    ...shadows.raisedSm,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    padding: 2,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  brandLogo: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+  },
+  brandName: {
+    ...typography.subheading,
+    fontSize: 15,
+    color: colors.text,
+  },
+  brandSub: {
+    ...typography.caption,
+    fontSize: 12,
+  },
+  topHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  stepPill: {
+    ...shadows.raisedSm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  badge: { ...typography.label, fontSize: 10, color: colors.primary },
+  stepCounter: { ...typography.subheading, fontSize: 13, color: colors.textSecondary },
+  topProgress: { marginBottom: spacing.lg, marginTop: spacing.xs },
+  title: { ...typography.title, fontSize: 24, marginBottom: 4 },
+  subtitle: { ...typography.body, fontSize: 14, color: colors.textSecondary, marginBottom: spacing.lg },
+  card: { marginBottom: spacing.lg },
+  sectionTitle: { ...typography.subheading, fontSize: 15, marginBottom: spacing.sm },
+  sectionGap: { marginTop: spacing.lg },
+  grid2: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+  },
+  tile2: {
+    ...shadows.raisedSm,
+    width: '48.2%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  tileIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileIconActive: {
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  grid3: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  targetTile: {
+    ...shadows.raisedSm,
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
+  targetTag: { fontSize: 10, fontWeight: '800', color: colors.textMuted, textTransform: 'uppercase' },
+  targetCount: { fontSize: 22, fontWeight: '800', color: colors.text, marginVertical: 2 },
+  targetSub: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
+  langTile: {
+    ...shadows.raisedSm,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
+  tileActive: {
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    borderRightColor: colors.primaryDark,
+    borderBottomColor: colors.primaryDark,
+    shadowColor: colors.primaryDark,
+  },
+  tileText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  confText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  tileTextActive: { color: colors.textOnPrimary },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  neuChip: {
+    ...shadows.raisedSm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+  },
+  neuChipActive: {
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    borderRightColor: colors.primaryDark,
+    borderBottomColor: colors.primaryDark,
+    shadowColor: colors.primaryDark,
+  },
+  chipText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  chipTextActive: { color: colors.textOnPrimary },
+  habitWell: {
+    ...shadows.inset,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+  },
   habitNote: {
     ...typography.caption,
-    marginTop: spacing.sm,
-    color: colors.secondary,
-    fontWeight: '500',
+    fontSize: 12,
+    flex: 1,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
+  qHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  questionLabel: { ...typography.label, fontSize: 11, color: colors.primary },
+  questionPrompt: { ...typography.subheading, fontSize: 16, marginBottom: spacing.md },
+  option: {
+    ...shadows.raisedSm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    marginBottom: spacing.sm,
+  },
+  optionSelected: {
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    borderRightColor: colors.primaryDark,
+    borderBottomColor: colors.primaryDark,
+    shadowColor: colors.primaryDark,
+  },
+  radioDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: colors.borderDark,
+    backgroundColor: colors.surfaceAlt,
+  },
+  radioDotActive: {
+    borderColor: colors.textOnPrimary,
+    backgroundColor: colors.accent,
+  },
+  optionText: { ...typography.body, fontSize: 14, fontWeight: '600', flex: 1 },
+  optionTextSelected: { color: colors.textOnPrimary, fontWeight: '700' },
+  sentenceWell: {
+    ...shadows.inset,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+  },
+  speakingSentence: { ...typography.subheading, fontSize: 15, lineHeight: 22 },
+  helper: { ...typography.caption, marginBottom: spacing.md },
   audioActions: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-  audioBtn: { flex: 1, minHeight: 40, paddingHorizontal: spacing.sm },
-  replayBtn: { minHeight: 40, paddingHorizontal: spacing.md },
-  paceBox: {
-    backgroundColor: colors.secondaryLight,
+  audioBtn: { flex: 1, minHeight: 44, paddingHorizontal: spacing.sm },
+  paceWell: {
+    ...shadows.inset,
     borderRadius: radius.md,
     padding: spacing.md,
     marginTop: spacing.xs,
   },
-  paceText: { ...typography.caption, color: colors.text, fontWeight: '600' },
-  option: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.sm,
-    backgroundColor: colors.surface,
-  },
-  optionSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  optionText: { ...typography.body, fontSize: 14 },
-  optionTextSelected: { color: colors.primary, fontWeight: '600' },
+  paceText: { ...typography.caption, color: colors.primaryDark, fontWeight: '700' },
+  submitBtn: { marginBottom: spacing.xl },
   resultContainer: { flexGrow: 1, justifyContent: 'center' },
   resultCard: { alignItems: 'center', padding: spacing.xxl },
-  resultLevel: { fontSize: 36, fontWeight: '700', color: colors.primary, marginVertical: spacing.xs },
+  resultIconWrap: {
+    ...shadows.raisedSm,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  resultLevel: { fontSize: 34, fontWeight: '800', color: colors.primary, marginVertical: spacing.xs },
   resultReason: { ...typography.body, textAlign: 'center', color: colors.textSecondary },
   summaryGrid: {
     width: '100%',
@@ -419,16 +685,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.xl,
     marginBottom: spacing.xl,
-    gap: spacing.sm,
+    rowGap: spacing.sm,
   },
   summaryItem: {
-    width: '48%',
-    backgroundColor: colors.surfaceAlt,
+    ...shadows.inset,
+    width: '48.2%',
     borderRadius: radius.md,
     padding: spacing.md,
   },
   summaryLabel: { ...typography.label, fontSize: 10 },
-  summaryValue: { ...typography.subheading, marginTop: 2 },
+  summaryValue: { ...typography.subheading, fontSize: 14, marginTop: 2 },
   startPlanBtn: { width: '100%' },
 });
 

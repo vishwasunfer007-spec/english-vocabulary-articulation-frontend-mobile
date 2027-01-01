@@ -1,7 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
+
+const AMBIENT_BG = require('../../../assets/images/auth-bg.png');
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppButton from '../../../components/AppButton';
 import AppCard from '../../../components/AppCard';
 import AppInput from '../../../components/AppInput';
@@ -11,7 +14,7 @@ import ProgressBar from '../../../components/ProgressBar';
 import { useAuth } from '../../../context/AuthContext';
 import { useAudioFeedback } from '../../../hooks/useAudioFeedback';
 import { fetchDailyVocabulary, saveWordProgress } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import { extractErrorMessage } from '../../../utils/formatters';
 
 const LANG_OPTIONS = ['All', 'Hindi', 'Tamil'];
@@ -27,6 +30,7 @@ const getDisplayTranslations = (word, selectedLang) => {
 };
 
 const DailyVocabularyScreen = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [lesson, setLesson] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -112,9 +116,18 @@ const DailyVocabularyScreen = ({ navigation }) => {
   }
 
   return (
-    <FlatList
+    <ImageBackground
+      source={AMBIENT_BG}
+      resizeMode="cover"
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      imageStyle={styles.ambientImage}
+    >
+      <FlatList
+        style={styles.transparentList}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, 12) + 28 },
+        ]}
       data={lesson.words}
       keyExtractor={(item) => item._id}
       ListHeaderComponent={
@@ -296,13 +309,16 @@ const DailyVocabularyScreen = ({ navigation }) => {
           </AppCard>
         );
       }}
-    />
+      />
+    </ImageBackground>
   );
 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  ambientImage: { opacity: 0.5 },
+  transparentList: { flex: 1, backgroundColor: 'transparent' },
+  content: { padding: spacing.lg, paddingBottom: 108 },
   summaryCard: { marginBottom: spacing.lg },
   summaryLabel: { ...typography.label, color: colors.secondary },
   summaryTitle: { ...typography.heading, marginTop: spacing.xs },
@@ -316,12 +332,18 @@ const styles = StyleSheet.create({
   },
   langLabel: { ...typography.caption, fontWeight: '600', marginRight: 4 },
   langChip: {
+    ...shadows.raisedSm,
     paddingHorizontal: spacing.md,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
   },
-  langChipActive: { backgroundColor: colors.primary },
+  langChipActive: {
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    borderRightColor: colors.primaryDark,
+    borderBottomColor: colors.primaryDark,
+  },
   langText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
   langTextActive: { color: colors.textOnPrimary },
   card: { marginBottom: spacing.md },
@@ -331,36 +353,36 @@ const styles = StyleSheet.create({
   meta: { ...typography.caption, marginTop: 2 },
   iconActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   favBtn: {
-    width: 34,
-    height: 34,
+    ...shadows.raisedSm,
+    width: 36,
+    height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   audioBtn: {
-    width: 36,
-    height: 36,
+    ...shadows.raisedSm,
+    width: 38,
+    height: 38,
     borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   slowBtn: {
-    paddingHorizontal: 8,
-    height: 34,
+    ...shadows.raisedSm,
+    paddingHorizontal: 9,
+    height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.secondaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  slowText: { fontSize: 11, fontWeight: '700', color: colors.secondary },
+  slowText: { fontSize: 11, fontWeight: '800', color: colors.secondaryDark },
   meaning: { ...typography.body, marginTop: spacing.md },
   translationBox: {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.sm,
+    ...shadows.inset,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     marginTop: spacing.sm,
   },
   translationText: { ...typography.caption, color: colors.text, fontWeight: '500' },

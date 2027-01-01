@@ -2,13 +2,17 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './storage';
 
-// Single frontend API file: reads EXPO_PUBLIC_API_URL from frontend/.env
-const DEFAULT_API_URL =
+// Single frontend API file: supports Live (Vercel) & Local switching via frontend/.env (or EAS env vars).
+const LIVE_API_URL = 'https://english-vocabulary-articulation-api.vercel.app/api/v1';
+const DEFAULT_LOCAL_API_URL =
   Platform.OS === 'android'
-    ? 'http://192.168.1.6:5000/api/v1'
+    ? 'http://10.0.2.2:5000/api/v1'
     : 'http://localhost:5000/api/v1';
 
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL;
+const USE_LOCAL_API = process.env.EXPO_PUBLIC_USE_LOCAL_API === 'true';
+const API_BASE_URL = USE_LOCAL_API
+  ? process.env.EXPO_PUBLIC_LOCAL_API_URL || DEFAULT_LOCAL_API_URL
+  : process.env.EXPO_PUBLIC_API_URL || LIVE_API_URL;
 
 export const ENDPOINTS = {
   health: '/health',
@@ -58,6 +62,7 @@ export const ENDPOINTS = {
   },
   stt: {
     transcribe: '/speech-to-text/transcribe',
+    translate: '/speech-to-text/translate',
   },
   quizzes: {
     list: '/quizzes',
@@ -87,7 +92,7 @@ export const ENDPOINTS = {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 25000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -164,8 +169,12 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         flushQueue(refreshError, null);
-        await clearTokens();
-        if (onAuthExpired) onAuthExpired();
+        const refreshStatus = refreshError?.response?.status;
+        // Keep session persisted during temporary offline/server-restart errors.
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          await clearTokens();
+          if (onAuthExpired) onAuthExpired();
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -333,8 +342,9 @@ export const requestBackendTts = async ({ text, languageCode, speaker }) => {
 
 export const transcribeRecording = async ({
   uri,
-  mimeType = 'audio/m4a',
+  mimeType = 'audio/x-m4a',
   languageCode = 'en-IN',
+  translateTo,
 }) => {
   const formData = new FormData();
   formData.append('audio', {
@@ -343,10 +353,20 @@ export const transcribeRecording = async ({
     name: `recording-${Date.now()}.m4a`,
   });
   formData.append('languageCode', languageCode);
+  if (translateTo) {
+    formData.append('translateTo', translateTo);
+  }
 
   const { data } = await api.post(ENDPOINTS.stt.transcribe, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+  return data.data;
+};
+
+export const translateText = async ({ text, targetLanguage = 'en', sourceLanguage }) => {
+  const payload = { text, targetLanguage };
+  if (sourceLanguage) payload.sourceLanguage = sourceLanguage;
+  const { data } = await api.post(ENDPOINTS.stt.translate, payload);
   return data.data;
 };
 

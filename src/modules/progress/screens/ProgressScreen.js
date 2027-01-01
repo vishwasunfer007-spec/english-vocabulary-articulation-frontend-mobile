@@ -6,16 +6,18 @@ import AppButton from '../../../components/AppButton';
 import AppCard from '../../../components/AppCard';
 import AppInput from '../../../components/AppInput';
 import LoadingView from '../../../components/LoadingView';
+import ProgressBar from '../../../components/ProgressBar';
 import ScreenContainer from '../../../components/ScreenContainer';
 import { useAuth } from '../../../context/AuthContext';
 import {
+  fetchChallenges,
   fetchIntegrationStatus,
   fetchProgressHistory,
   fetchProgressSummary,
   fetchSubscriptionPlans,
   submitPilotFeedback,
 } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import {
   capitalize,
   extractErrorMessage,
@@ -32,7 +34,7 @@ const LANGUAGES = ['English', 'Hindi', 'Tamil'];
 const CHART_METRICS = [
   { key: 'words', label: 'Words', color: colors.secondary },
   { key: 'minutes', label: 'Minutes', color: colors.primary },
-  { key: 'activities', label: 'Activities', color: colors.accent },
+  { key: 'activities', label: 'Tasks', color: colors.accent },
 ];
 
 const getMetricValue = (day, metricKey) => {
@@ -64,11 +66,13 @@ const ProgressScreen = ({ navigation }) => {
   const { user, saveProfile, signOut } = useAuth();
   const [summary, setSummary] = useState(null);
   const [history, setHistory] = useState([]);
+  const [weeklyChallenge, setWeeklyChallenge] = useState(null);
   const [integrations, setIntegrations] = useState(null);
   const [plans, setPlans] = useState([]);
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState('');
   const [sendingFeedback, setSendingFeedback] = useState(false);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [chartMetric, setChartMetric] = useState('words');
   const [loading, setLoading] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -77,14 +81,20 @@ const ProgressScreen = ({ navigation }) => {
 
   const load = useCallback(async () => {
     try {
-      const [summaryData, historyData, statusData, planData] = await Promise.all([
+      const [summaryData, historyData, challengesData, statusData, planData] = await Promise.all([
         fetchProgressSummary(),
         fetchProgressHistory(7),
+        fetchChallenges().catch(() => []),
         fetchIntegrationStatus().catch(() => null),
         fetchSubscriptionPlans().catch(() => []),
       ]);
       setSummary(summaryData);
       setHistory(historyData);
+      if (Array.isArray(challengesData) && challengesData.length > 0) {
+        const weekly =
+          challengesData.find((c) => c.durationDays === 7) || challengesData[0];
+        setWeeklyChallenge(weekly);
+      }
       if (statusData) setIntegrations(statusData);
       if (Array.isArray(planData)) setPlans(planData);
     } catch {
@@ -94,9 +104,22 @@ const ProgressScreen = ({ navigation }) => {
     }
   }, []);
 
+  const handleRefreshIntegrations = async () => {
+    setRefreshingStatus(true);
+    try {
+      const statusData = await fetchIntegrationStatus();
+      setIntegrations(statusData);
+    } catch (error) {
+      Alert.alert('Status check failed', extractErrorMessage(error));
+    } finally {
+      setRefreshingStatus(false);
+    }
+  };
+
   const openEditProfile = () => {
     setDraftProfile({
       name: user?.name || '',
+      username: user?.username || '',
       userGroup: user?.userGroup || 'student',
       learningGoal: user?.learningGoal || 'everyday',
       dailyWordTarget: user?.dailyWordTarget || 10,
@@ -114,7 +137,7 @@ const ProgressScreen = ({ navigation }) => {
     }
     setSavingPrefs(true);
     try {
-      await saveProfile({
+      const payload = {
         name: draftProfile.name.trim(),
         userGroup: draftProfile.userGroup,
         learningGoal: draftProfile.learningGoal,
@@ -122,7 +145,11 @@ const ProgressScreen = ({ navigation }) => {
         learningLevel: draftProfile.learningLevel,
         preferredLanguage: draftProfile.preferredLanguage,
         timezone: (draftProfile.timezone || 'UTC').trim(),
-      });
+      };
+      if (draftProfile.username && draftProfile.username.trim()) {
+        payload.username = draftProfile.username.trim().toLowerCase();
+      }
+      await saveProfile(payload);
       setIsEditingProfile(false);
       await load();
       Alert.alert('Profile updated', 'Your changes have been saved.');
@@ -173,45 +200,127 @@ const ProgressScreen = ({ navigation }) => {
     }, [load])
   );
 
-  if (loading) return <LoadingView message="Loading your progress..." />;
+  if (loading) return <LoadingView message="Loading your motivation hub..." />;
 
   const activeMetric = CHART_METRICS.find((m) => m.key === chartMetric) || CHART_METRICS[0];
   const metricValues = history.map((day) => getMetricValue(day, chartMetric));
-  const defaultCap = chartMetric === 'minutes' ? 15 : chartMetric === 'activities' ? 5 : user?.dailyWordTarget || 10;
+  const sevenDayTotal = metricValues.reduce((sum, v) => sum + v, 0);
+  const defaultCap =
+    chartMetric === 'minutes'
+      ? 15
+      : chartMetric === 'activities'
+        ? 5
+        : user?.dailyWordTarget || 10;
   const maxVal = Math.max(1, ...metricValues, defaultCap);
 
   const badges = summary?.allBadges?.length ? summary.allBadges : summary?.achievements || [];
   const earnedCount = badges.filter((b) => b.earned !== false).length;
 
+  const weeklyDone = weeklyChallenge?.userProgress?.completedDays?.length || 0;
+  const weeklyDuration = weeklyChallenge?.durationDays || 7;
+  const weeklyRatio = weeklyDone / Math.max(1, weeklyDuration);
+
   return (
     <ScreenContainer>
-      <Text style={styles.title}>Progress & Motivation</Text>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>MOTIVATION HUB</Text>
+          <Text style={styles.title}>Streaks, Charts & Badges</Text>
+        </View>
+        <Pressable onPress={load} style={styles.refreshBtn} accessibilityLabel="Refresh progress">
+          <Ionicons name="refresh" size={18} color={colors.primary} />
+        </Pressable>
+      </View>
 
-      <View style={styles.streakRow}>
-        <AppCard style={styles.streakCard}>
-          <Ionicons name="flame" size={24} color={colors.accent} />
-          <Text style={styles.bigNum}>{summary?.streak?.currentStreak || 0}</Text>
+      {/* 2x2 KPI Glass Grid */}
+      <View style={styles.kpiGrid}>
+        <AppCard glass style={styles.kpiCard}>
+          <View style={[styles.kpiIconWrap, { backgroundColor: colors.streakLight }]}>
+            <Ionicons name="flame" size={20} color={colors.streak} />
+          </View>
+          <Text style={[styles.bigNum, { color: colors.streakDark }]}>
+            {summary?.streak?.currentStreak || 0}
+          </Text>
           <Text style={styles.caption}>Current Streak</Text>
         </AppCard>
-        <AppCard style={styles.streakCard}>
-          <Ionicons name="trophy" size={24} color={colors.primary} />
+        <AppCard glass style={styles.kpiCard}>
+          <View style={[styles.kpiIconWrap, { backgroundColor: colors.primaryLight }]}>
+            <Ionicons name="trophy" size={20} color={colors.primary} />
+          </View>
           <Text style={[styles.bigNum, { color: colors.primary }]}>
             {summary?.streak?.longestStreak || 0}
           </Text>
           <Text style={styles.caption}>Best Streak</Text>
         </AppCard>
-        <AppCard style={styles.streakCard}>
-          <Ionicons name="time" size={24} color={colors.secondary} />
-          <Text style={[styles.bigNum, { color: colors.secondary }]}>
+        <AppCard glass style={styles.kpiCard}>
+          <View style={[styles.kpiIconWrap, { backgroundColor: colors.secondaryLight }]}>
+            <Ionicons name="time" size={20} color={colors.secondaryDark} />
+          </View>
+          <Text style={[styles.bigNum, { color: colors.secondaryDark }]}>
             {summary?.totals?.totalMinutes || 0}
           </Text>
-          <Text style={styles.caption}>Total Min</Text>
+          <Text style={styles.caption}>Total Minutes</Text>
+        </AppCard>
+        <AppCard glass style={styles.kpiCard}>
+          <View style={[styles.kpiIconWrap, { backgroundColor: colors.purpleLight }]}>
+            <Ionicons name="calendar" size={20} color={colors.purple} />
+          </View>
+          <Text style={[styles.bigNum, { color: colors.purple }]}>
+            {summary?.totals?.activeDays || 0}
+          </Text>
+          <Text style={styles.caption}>Active Days</Text>
         </AppCard>
       </View>
 
-      <AppCard style={styles.card}>
+      {/* Weekly Challenge Hero Card */}
+      <Pressable onPress={() => navigation.navigate('Challenge')}>
+        <AppCard style={styles.challengeBanner}>
+          <View style={styles.challengeTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bannerLabel}>
+                {weeklyChallenge?.durationDays === 7
+                  ? 'WEEKLY CHALLENGE'
+                  : 'WEEKLY & 30-DAY CHALLENGES'}
+              </Text>
+              <Text style={styles.bannerTitle}>
+                {weeklyChallenge?.title || 'Keep your momentum alive'}
+              </Text>
+            </View>
+            <View style={styles.challengePill}>
+              <Text style={styles.challengePillText}>
+                {weeklyChallenge ? `${weeklyDone}/${weeklyDuration}` : 'View'}
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.primaryDark} />
+            </View>
+          </View>
+          {weeklyChallenge ? (
+            <View style={{ marginTop: spacing.md }}>
+              <ProgressBar
+                progress={weeklyRatio}
+                color={colors.accent}
+                trackColor="rgba(255,255,255,0.28)"
+                height={10}
+              />
+              <Text style={styles.bannerSub}>
+                {weeklyDone >= weeklyDuration
+                  ? 'Completed! Start your next 30-day challenge.'
+                  : `${weeklyDuration - weeklyDone} day${weeklyDuration - weeklyDone === 1 ? '' : 's'} left — tap to log today’s task`}
+              </Text>
+            </View>
+          ) : null}
+        </AppCard>
+      </Pressable>
+
+      {/* Last 7 Days Progress Chart */}
+      <AppCard glass style={styles.card}>
         <View style={styles.chartHeader}>
-          <Text style={styles.sectionTitle}>Last 7 Days</Text>
+          <View>
+            <Text style={styles.sectionTitle}>Last 7 Days</Text>
+            <Text style={styles.chartSub}>
+              Total: {sevenDayTotal} {activeMetric.label.toLowerCase()}
+            </Text>
+          </View>
           <View style={styles.metricTabs}>
             {CHART_METRICS.map((m) => (
               <Pressable
@@ -231,66 +340,76 @@ const ProgressScreen = ({ navigation }) => {
             ))}
           </View>
         </View>
-        <View style={styles.chart}>
-          {history.map((day) => {
-            const val = getMetricValue(day, chartMetric);
-            const barHeight = Math.max(val > 0 ? 12 : 4, Math.round((val / maxVal) * 84));
-            return (
-              <View key={day.date} style={styles.barColumn}>
-                <Text style={styles.barValue}>{val}</Text>
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      height: barHeight,
-                      backgroundColor: val > 0 ? activeMetric.color : colors.surfaceAlt,
-                    },
-                  ]}
-                />
-                <Text style={styles.barLabel}>{getShortWeekday(day.date)}</Text>
-              </View>
-            );
-          })}
+        <View style={styles.chartWell}>
+          <View style={styles.chart}>
+            {history.map((day) => {
+              const val = getMetricValue(day, chartMetric);
+              const barHeight = Math.max(val > 0 ? 14 : 6, Math.round((val / maxVal) * 86));
+              return (
+                <View key={day.date} style={styles.barColumn}>
+                  <Text style={styles.barValue}>{val}</Text>
+                  <View
+                    style={[
+                      styles.bar,
+                      {
+                        height: barHeight,
+                        backgroundColor: val > 0 ? activeMetric.color : 'rgba(182, 200, 224, 0.45)',
+                      },
+                    ]}
+                  />
+                  <Text style={styles.barLabel}>{getShortWeekday(day.date)}</Text>
+                </View>
+              );
+            })}
+          </View>
         </View>
       </AppCard>
 
-      <Pressable onPress={() => navigation.navigate('Challenge')}>
-        <AppCard style={styles.challengeBanner}>
-          <View style={styles.bannerText}>
-            <Text style={styles.bannerLabel}>WEEKLY & 30-DAY CHALLENGES</Text>
-            <Text style={styles.bannerTitle}>Keep your momentum alive</Text>
-          </View>
-          <Ionicons name="arrow-forward-circle" size={28} color={colors.textOnPrimary} />
-        </AppCard>
-      </Pressable>
-
+      {/* Badges Grid */}
       <AppCard style={styles.card}>
         <View style={styles.chartHeader}>
           <Text style={styles.sectionTitle}>Badges</Text>
-          <Text style={styles.badgeCounter}>
-            {earnedCount} / {badges.length} unlocked
-          </Text>
+          <View style={styles.badgeCounterPill}>
+            <Ionicons name="ribbon" size={13} color={colors.accentDark} />
+            <Text style={styles.badgeCounter}>
+              {earnedCount} / {badges.length}
+            </Text>
+          </View>
         </View>
         {badges.length > 0 ? (
           <View style={styles.badgeGrid}>
-            {badges.map((badge) => {
+            {badges.map((badge, index) => {
               const earned = badge.earned !== false;
+              const isOddLast = badges.length % 2 === 1 && index === badges.length - 1;
               return (
                 <View
                   key={badge.code}
-                  style={[styles.badgeTile, earned ? styles.badgeTileEarned : styles.badgeTileLocked]}
+                  style={[
+                    styles.badgeTile,
+                    isOddLast && styles.badgeTileWide,
+                    earned ? styles.badgeTileEarned : styles.badgeTileLocked,
+                  ]}
                 >
-                  <Ionicons
-                    name={earned ? 'ribbon' : 'lock-closed-outline'}
-                    size={22}
-                    color={earned ? colors.accent : colors.textMuted}
-                  />
-                  <Text style={[styles.badgeTitle, !earned && styles.badgeLocked]}>
-                    {badge.title}
-                  </Text>
-                  <Text style={styles.badgeDesc} numberOfLines={2}>
-                    {earned ? badge.description : badge.criteria || badge.description}
-                  </Text>
+                  <View
+                    style={[
+                      styles.badgeIconCircle,
+                      { backgroundColor: earned ? '#FFFFFF' : 'rgba(255,255,255,0.6)' },
+                    ]}
+                  >
+                    <Ionicons
+                      name={earned ? 'ribbon' : 'lock-closed-outline'}
+                      size={19}
+                      color={earned ? colors.accentDark : colors.textMuted}
+                    />
+                  </View>
+                  <View style={isOddLast ? { flex: 1 } : undefined}>
+                    <Text style={[styles.badgeTitle, !earned && styles.badgeLocked]}>
+                      {badge.title}
+                    </Text>
+                    <Text style={styles.badgeDesc} numberOfLines={3}>
+                      {earned ? badge.description : badge.criteria || badge.description}
+                    </Text>
+                  </View>
                 </View>
               );
             })}
@@ -300,16 +419,118 @@ const ProgressScreen = ({ navigation }) => {
         )}
       </AppCard>
 
+      {/* Connected Tech & APIs */}
+      {integrations ? (
+        <AppCard style={styles.card}>
+          <View style={styles.chartHeader}>
+            <Text style={styles.sectionTitle}>Speech, TTS & AI Stack</Text>
+            <Pressable
+              onPress={handleRefreshIntegrations}
+              disabled={refreshingStatus}
+              style={styles.miniRefreshBtn}
+            >
+              <Ionicons name="sync" size={13} color={colors.primary} />
+              <Text style={styles.miniRefreshText}>
+                {refreshingStatus ? 'Checking...' : 'Check'}
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={styles.techCaption}>
+            {integrations.stack?.frontend || 'React Native (Expo)'} •{' '}
+            {integrations.stack?.backend || 'Node.js + Express'}
+          </Text>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusLabel}>MongoDB Atlas</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                integrations.stack?.database === 'connected' ? styles.statusOn : styles.statusWait,
+              ]}
+            >
+              {integrations.stack?.database}
+            </Text>
+          </View>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusLabel}>Speech-to-Text (STT)</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                integrations.providers?.activeStt && integrations.providers.activeStt !== 'none'
+                  ? styles.statusOn
+                  : styles.statusWait,
+              ]}
+            >
+              {integrations.providers?.activeStt === 'sarvam'
+                ? 'SARVAM LIVE'
+                : integrations.providers?.activeStt === 'google'
+                  ? 'GOOGLE LIVE'
+                  : 'ADD KEY'}
+            </Text>
+          </View>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusLabel}>Speech & Text Translate</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                integrations.providers?.activeTranslate &&
+                integrations.providers.activeTranslate !== 'none'
+                  ? styles.statusOn
+                  : styles.statusWait,
+              ]}
+            >
+              {integrations.providers?.activeTranslate === 'sarvam'
+                ? 'SARVAM LIVE'
+                : integrations.providers?.activeTranslate === 'google'
+                  ? 'GOOGLE LIVE'
+                  : 'ADD KEY'}
+            </Text>
+          </View>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusLabel}>Sarvam AI (Text-to-Speech)</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                integrations.providers?.sarvamTts === 'configured'
+                  ? styles.statusOn
+                  : styles.statusWait,
+              ]}
+            >
+              {integrations.providers?.sarvamTts === 'configured' ? 'LIVE' : 'DEVICE TTS'}
+            </Text>
+          </View>
+          <View style={styles.statusRow}>
+            <Text style={styles.statusLabel}>AI Voice Agent (LLM)</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                integrations.providers?.activeAiAgent &&
+                integrations.providers.activeAiAgent !== 'fallback'
+                  ? styles.statusOn
+                  : styles.statusWait,
+              ]}
+            >
+              {integrations.providers?.activeAiAgent === 'sarvam'
+                ? 'SARVAM 105B LIVE'
+                : integrations.providers?.activeAiAgent === 'openai'
+                  ? 'OPENAI LIVE'
+                  : 'FALLBACK'}
+            </Text>
+          </View>
+        </AppCard>
+      ) : null}
+
+      {/* Profile & Edit */}
       <AppCard style={styles.card}>
         <View style={styles.profileHeader}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>
-              {(user?.name || 'L').charAt(0).toUpperCase()}
-            </Text>
+            <Text style={styles.avatarText}>{(user?.name || 'L').charAt(0).toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>{user?.name}</Text>
-            <Text style={styles.email}>{user?.email}</Text>
+            <Text style={styles.email}>
+              {user?.username ? `@${user.username} • ` : ''}
+              {user?.email}
+            </Text>
           </View>
           <Pressable
             onPress={() => (isEditingProfile ? setIsEditingProfile(false) : openEditProfile())}
@@ -318,8 +539,8 @@ const ProgressScreen = ({ navigation }) => {
           >
             <Ionicons
               name={isEditingProfile ? 'close' : 'create-outline'}
-              size={18}
-              color={colors.secondaryDark}
+              size={16}
+              color={colors.primary}
             />
             <Text style={styles.editBtnText}>{isEditingProfile ? 'Close' : 'Edit'}</Text>
           </Pressable>
@@ -338,6 +559,15 @@ const ProgressScreen = ({ navigation }) => {
               value={draftProfile.name}
               onChangeText={(val) => setDraftProfile((prev) => ({ ...prev, name: val }))}
               placeholder="Your full name"
+            />
+            <AppInput
+              label="Username (for quick login)"
+              value={draftProfile.username}
+              onChangeText={(val) =>
+                setDraftProfile((prev) => ({ ...prev, username: val.replace(/\s+/g, '') }))
+              }
+              placeholder="e.g. kesav.m"
+              autoCapitalize="none"
             />
 
             <Text style={styles.prefLabel}>LEARNER PROFILE</Text>
@@ -419,7 +649,9 @@ const ProgressScreen = ({ navigation }) => {
                 return (
                   <Pressable
                     key={lang}
-                    onPress={() => setDraftProfile((prev) => ({ ...prev, preferredLanguage: lang }))}
+                    onPress={() =>
+                      setDraftProfile((prev) => ({ ...prev, preferredLanguage: lang }))
+                    }
                     style={[styles.chip, active && styles.chipActive]}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>{lang}</Text>
@@ -475,71 +707,17 @@ const ProgressScreen = ({ navigation }) => {
         )}
       </AppCard>
 
-      {integrations ? (
-        <AppCard style={styles.card}>
-          <Text style={styles.sectionTitle}>Connected Tech & APIs</Text>
-          <View style={styles.statusRow}>
-            <Text style={styles.caption}>MongoDB Atlas</Text>
-            <Text
-              style={[
-                styles.statusBadge,
-                integrations.stack?.database === 'connected' ? styles.statusOn : styles.statusWait,
-              ]}
-            >
-              {integrations.stack?.database}
-            </Text>
-          </View>
-          <View style={styles.statusRow}>
-            <Text style={styles.caption}>OpenAI (Feedback / Role-Play)</Text>
-            <Text
-              style={[
-                styles.statusBadge,
-                integrations.providers?.openaiFeedback === 'configured'
-                  ? styles.statusOn
-                  : styles.statusWait,
-              ]}
-            >
-              {integrations.providers?.openaiFeedback === 'configured' ? 'live' : 'fallback'}
-            </Text>
-          </View>
-          <View style={styles.statusRow}>
-            <Text style={styles.caption}>Sarvam AI (Text-to-Speech)</Text>
-            <Text
-              style={[
-                styles.statusBadge,
-                integrations.providers?.sarvamTts === 'configured'
-                  ? styles.statusOn
-                  : styles.statusWait,
-              ]}
-            >
-              {integrations.providers?.sarvamTts === 'configured' ? 'live' : 'device TTS'}
-            </Text>
-          </View>
-          <View style={styles.statusRow}>
-            <Text style={styles.caption}>Google STT (Speech-to-Text)</Text>
-            <Text
-              style={[
-                styles.statusBadge,
-                integrations.providers?.googleStt === 'configured'
-                  ? styles.statusOn
-                  : styles.statusWait,
-              ]}
-            >
-              {integrations.providers?.googleStt === 'configured' ? 'live' : 'add key'}
-            </Text>
-          </View>
-        </AppCard>
-      ) : null}
-
       {plans.length > 0 ? (
         <AppCard style={styles.card}>
-          <Text style={styles.sectionTitle}>Plans & Pilot Access</Text>
+          <Text style={[styles.sectionTitle, { marginBottom: spacing.sm }]}>
+            Plans & Pilot Access
+          </Text>
           {plans.map((plan) => (
             <View
               key={plan.id}
               style={[styles.planBox, plan.active ? styles.planActive : styles.planSoon]}
             >
-              <View style={styles.chartHeader}>
+              <View style={styles.planHead}>
                 <Text style={styles.badgeTitle}>{plan.name}</Text>
                 <Text style={[styles.statusBadge, plan.active ? styles.statusOn : styles.statusWait]}>
                   {plan.active ? 'CURRENT' : 'COMING SOON'}
@@ -595,133 +773,243 @@ const ProgressScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  title: { ...typography.title, marginBottom: spacing.md },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  eyebrow: { ...typography.label, fontSize: 11, color: colors.secondaryDark },
+  title: { ...typography.title, fontSize: 23, marginTop: 2 },
+  refreshBtn: {
+    ...shadows.raisedSm,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: { marginBottom: spacing.md },
-  streakRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  streakCard: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xs },
-  bigNum: { fontSize: 26, fontWeight: '700', color: colors.accent, marginTop: 2 },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  kpiCard: {
+    width: '48.4%',
+    alignItems: 'flex-start',
+    padding: spacing.md,
+  },
+  kpiIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  bigNum: { fontSize: 26, fontWeight: '800', color: colors.text },
   caption: { ...typography.caption, fontSize: 12 },
+  challengeBanner: {
+    backgroundColor: colors.glassBlue,
+    borderColor: 'rgba(255,255,255,0.4)',
+    marginBottom: spacing.md,
+  },
+  challengeTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  bannerLabel: { ...typography.label, fontSize: 10, color: 'rgba(255,255,255,0.85)' },
+  bannerTitle: { ...typography.heading, color: colors.textOnPrimary, marginTop: 2 },
+  bannerSub: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.9)', marginTop: 6 },
+  challengePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  challengePillText: { fontSize: 12, fontWeight: '800', color: colors.primaryDark },
   chartHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.md,
+    gap: spacing.sm,
   },
-  sectionTitle: { ...typography.heading },
-  metricTabs: { flexDirection: 'row', gap: 4 },
+  sectionTitle: { ...typography.heading, fontSize: 17 },
+  chartSub: { ...typography.caption, fontSize: 12, marginTop: 1 },
+  metricTabs: {
+    ...shadows.inset,
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: radius.pill,
+    gap: 2,
+  },
   metricTab: {
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
   },
   metricTabActive: { backgroundColor: colors.primary },
-  metricTabText: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
+  metricTabText: { fontSize: 11, fontWeight: '700', color: colors.textSecondary },
   metricTabTextActive: { color: colors.textOnPrimary },
-  chart: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', height: 124 },
+  chartWell: {
+    ...shadows.inset,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  chart: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'flex-end',
+    height: 126,
+  },
   barColumn: { alignItems: 'center', gap: 4 },
-  barValue: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
-  bar: { width: 24, borderRadius: radius.sm },
-  barLabel: { fontSize: 10, color: colors.textMuted },
-  challengeBanner: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+  barValue: { fontSize: 11, fontWeight: '700', color: colors.text },
+  bar: { width: 24, borderRadius: 10 },
+  barLabel: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
+  badgeCounterPill: {
+    ...shadows.raisedSm,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
   },
-  bannerText: { flex: 1 },
-  bannerLabel: { ...typography.label, fontSize: 10, color: '#CBD5E1' },
-  bannerTitle: { ...typography.heading, color: colors.textOnPrimary, marginTop: 2 },
-  badgeCounter: { ...typography.caption, color: colors.secondary, fontWeight: '700' },
-  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
+  badgeCounter: { fontSize: 12, color: colors.accentDark, fontWeight: '800' },
+  badgeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+  },
   badgeTile: {
-    width: '48.5%',
+    width: '48.4%',
     borderRadius: radius.md,
     padding: spacing.md,
-    borderWidth: 1,
     alignItems: 'flex-start',
-    gap: 4,
+    gap: 5,
   },
-  badgeTileEarned: { backgroundColor: colors.accentLight, borderColor: '#FDE68A' },
-  badgeTileLocked: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+  badgeTileWide: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  badgeTileEarned: {
+    ...shadows.raisedSm,
+    backgroundColor: colors.accentLight,
+  },
+  badgeTileLocked: {
+    ...shadows.inset,
+  },
+  badgeIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badgeTitle: { ...typography.subheading, fontSize: 13, color: colors.text },
   badgeLocked: { color: colors.textMuted },
-  badgeDesc: { ...typography.caption, fontSize: 11 },
+  badgeDesc: { ...typography.caption, fontSize: 11, lineHeight: 15 },
+  miniRefreshBtn: {
+    ...shadows.raisedSm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  miniRefreshText: { fontSize: 11, fontWeight: '800', color: colors.primary },
+  techCaption: { ...typography.caption, fontSize: 12, marginBottom: spacing.sm, color: colors.textMuted },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  statusLabel: { ...typography.caption, fontSize: 13, color: colors.text },
+  statusBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    textTransform: 'uppercase',
+  },
+  statusOn: { backgroundColor: colors.successLight, color: colors.success },
+  statusWait: { backgroundColor: colors.accentLight, color: colors.accentDark },
   name: { ...typography.heading },
   email: { ...typography.caption, marginTop: 2 },
   profileHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatarCircle: {
     width: 48,
     height: 48,
-    borderRadius: radius.pill,
+    borderRadius: 18,
     backgroundColor: colors.primary,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: { fontSize: 20, fontWeight: '800', color: colors.textOnPrimary },
   editBtn: {
+    ...shadows.raisedSm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
     borderRadius: radius.pill,
-    backgroundColor: colors.secondaryLight,
-    borderWidth: 2,
-    borderColor: colors.secondary,
   },
-  editBtnText: { fontSize: 12, fontWeight: '800', color: colors.secondaryDark },
+  editBtnText: { fontSize: 12, fontWeight: '800', color: colors.primary },
   editForm: {
     marginTop: spacing.md,
     paddingTop: spacing.md,
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   formActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   meta: { ...typography.caption, marginTop: spacing.sm, color: colors.primaryDark, fontWeight: '600' },
-  prefLabel: { ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs },
+  prefLabel: { ...typography.label, fontSize: 11, marginTop: spacing.md, marginBottom: spacing.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
+    ...shadows.raisedSm,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-  chipTextActive: { color: colors.primary },
-  statusRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderBottomColor: colors.primaryDark,
   },
-  statusBadge: {
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    textTransform: 'uppercase',
-  },
-  statusOn: { backgroundColor: colors.successLight, color: colors.success },
-  statusWait: { backgroundColor: colors.accentLight, color: '#92400E' },
+  chipText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  chipTextActive: { color: colors.textOnPrimary },
   planBox: {
     borderRadius: radius.md,
     padding: spacing.md,
-    borderWidth: 1,
     marginBottom: spacing.sm,
   },
-  planActive: { backgroundColor: colors.successLight, borderColor: '#BBF7D0' },
-  planSoon: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+  planHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  planActive: { ...shadows.raisedSm, backgroundColor: colors.successLight },
+  planSoon: { ...shadows.inset },
   planFeature: { ...typography.caption, color: colors.text, marginTop: 2 },
   ratingRow: { flexDirection: 'row', gap: spacing.xs, marginVertical: spacing.sm },
   starBtn: { padding: 4 },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, spacing } from '../styles/theme';
+import { colors, radius, shadows, spacing } from '../styles/theme';
 
 const AppButton = ({
   title,
@@ -44,7 +44,7 @@ const AppButton = ({
         styles.base,
         variantStyle,
         isDisabled && styles.disabled,
-        pressed && !isDisabled && !isFlat && styles.pressed3d,
+        pressed && !isDisabled && !isFlat && styles.pressed,
         style,
       ]}
     >
@@ -52,7 +52,7 @@ const AppButton = ({
         <ActivityIndicator
           color={
             variant === 'outline' || variant === 'ghost'
-              ? colors.secondary
+              ? colors.primary
               : colors.textOnPrimary
           }
         />
@@ -68,25 +68,36 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primary: {
     backgroundColor: colors.primary,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.primaryDark,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
   },
   secondary: {
     backgroundColor: colors.secondary,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.secondaryDark,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderTopColor: 'rgba(255,255,255,0.45)',
+    borderLeftColor: 'rgba(255,255,255,0.35)',
+    shadowColor: colors.secondaryDark,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
   outline: {
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: colors.border,
+    ...shadows.raisedSm,
   },
   ghost: {
     backgroundColor: 'transparent',
@@ -94,30 +105,36 @@ const styles = StyleSheet.create({
   },
   danger: {
     backgroundColor: colors.danger,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.dangerDark,
+    borderTopWidth: 1.5,
+    borderTopColor: 'rgba(255,255,255,0.35)',
+    shadowColor: colors.dangerDark,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
   disabled: {
     opacity: 0.5,
   },
-  pressed3d: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+  pressed: {
+    transform: [{ scale: 0.975 }],
+    shadowOpacity: 0.14,
+    elevation: 2,
   },
   text: {
     fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   textLight: {
     color: colors.textOnPrimary,
   },
   textOutline: {
-    color: colors.secondary,
+    color: colors.primary,
   },
   textGhost: {
-    color: colors.secondary,
+    color: colors.primary,
   },
 });
 

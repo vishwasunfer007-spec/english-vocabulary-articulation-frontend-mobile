@@ -8,7 +8,7 @@ import LoadingView from '../../../components/LoadingView';
 import ScreenContainer from '../../../components/ScreenContainer';
 import { useAudioFeedback } from '../../../hooks/useAudioFeedback';
 import { fetchWordDetails, saveWordProgress } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import { extractErrorMessage } from '../../../utils/formatters';
 
 const WordDetailScreen = ({ route }) => {
@@ -20,6 +20,8 @@ const WordDetailScreen = ({ route }) => {
   const { playPronunciation } = useAudioFeedback();
 
   useEffect(() => {
+    if (initialWord?.isExternal) return;
+
     const load = async () => {
       try {
         const fresh = await fetchWordDetails(wordId);
@@ -29,7 +31,7 @@ const WordDetailScreen = ({ route }) => {
       }
     };
     load();
-  }, [wordId]);
+  }, [wordId, initialWord?.isExternal]);
 
   const handleToggleFavorite = async () => {
     const next = !isFavorite;
@@ -65,6 +67,7 @@ const WordDetailScreen = ({ route }) => {
 
   if (!word) return <LoadingView message="Loading word details..." />;
 
+  const isExternal = Boolean(word.isExternal);
   const translations = word.translations ? Object.entries(word.translations) : [];
   const formatLangLabel = (code) => {
     const map = { hi: 'Hindi', ta: 'Tamil', te: 'Telugu', en: 'English' };
@@ -78,7 +81,8 @@ const WordDetailScreen = ({ route }) => {
           <View style={styles.titleBlock}>
             <Text style={styles.word}>{word.word}</Text>
             <Text style={styles.meta}>
-              {word.partOfSpeech} • {word.level}
+              {word.partOfSpeech}
+              {word.level ? ` • ${word.level}` : ''}
               {word.category ? ` • ${word.category}` : ''}
             </Text>
             {word.pronunciationText || word.syllableStress ? (
@@ -89,17 +93,19 @@ const WordDetailScreen = ({ route }) => {
             ) : null}
           </View>
           <View style={styles.headerActions}>
-            <Pressable
-              onPress={handleToggleFavorite}
-              style={styles.favBtn}
-              accessibilityLabel="Toggle favorite"
-            >
-              <Ionicons
-                name={isFavorite ? 'heart' : 'heart-outline'}
-                size={22}
-                color={isFavorite ? colors.danger : colors.textMuted}
-              />
-            </Pressable>
+            {!isExternal ? (
+              <Pressable
+                onPress={handleToggleFavorite}
+                style={styles.favBtn}
+                accessibilityLabel="Toggle favorite"
+              >
+                <Ionicons
+                  name={isFavorite ? 'heart' : 'heart-outline'}
+                  size={22}
+                  color={isFavorite ? colors.danger : colors.textMuted}
+                />
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => playPronunciation(word.word)}
               style={styles.audioBtn}
@@ -122,6 +128,11 @@ const WordDetailScreen = ({ route }) => {
 
         <Text style={styles.sectionLabel}>DEFINITION</Text>
         <Text style={styles.body}>{word.definition}</Text>
+        {isExternal ? (
+          <Text style={styles.sourceNote}>
+            Public dictionary result from dictionaryapi.dev. Saving and sentence tracking are available for catalog words.
+          </Text>
+        ) : null}
 
         {translations.length > 0 ? (
           <>
@@ -175,21 +186,23 @@ const WordDetailScreen = ({ route }) => {
         ) : null}
       </AppCard>
 
-      <AppCard>
-        <Text style={styles.practiceTitle}>Write Your Own Sentence</Text>
-        <AppInput
-          placeholder={`Use "${word.word}" in a natural sentence...`}
-          value={sentence}
-          onChangeText={setSentence}
-          multiline
-          inputStyle={styles.multiline}
-        />
-        <AppButton
-          title="Save Sentence & Mark Practised"
-          onPress={handleSaveSentence}
-          loading={saving}
-        />
-      </AppCard>
+      {!isExternal ? (
+        <AppCard>
+          <Text style={styles.practiceTitle}>Write Your Own Sentence</Text>
+          <AppInput
+            placeholder={`Use "${word.word}" in a natural sentence...`}
+            value={sentence}
+            onChangeText={setSentence}
+            multiline
+            inputStyle={styles.multiline}
+          />
+          <AppButton
+            title="Save Sentence & Mark Practised"
+            onPress={handleSaveSentence}
+            loading={saving}
+          />
+        </AppCard>
+      ) : null}
     </ScreenContainer>
   );
 };
@@ -203,29 +216,30 @@ const styles = StyleSheet.create({
   pronunciation: { ...typography.caption, color: colors.primary, fontWeight: '600', marginTop: 4 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   favBtn: {
-    width: 42,
-    height: 42,
+    ...shadows.raisedSm,
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   audioBtn: {
+    ...shadows.raisedSm,
     width: 48,
     height: 48,
     borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tipBox: {
-    backgroundColor: colors.secondaryLight,
+    ...shadows.inset,
     borderRadius: radius.md,
     padding: spacing.md,
     marginTop: spacing.lg,
   },
   tipLabel: { ...typography.label, color: colors.secondary, marginBottom: 4 },
   tipText: { ...typography.caption, color: colors.text, fontWeight: '500' },
+  sourceNote: { ...typography.caption, color: colors.textMuted, marginTop: spacing.sm },
   sectionLabel: {
     ...typography.label,
     color: colors.secondary,

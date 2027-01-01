@@ -12,7 +12,7 @@ import {
   fetchArticulationHistory,
   transcribeRecording,
 } from '../../../services/api';
-import { colors, radius, spacing, typography } from '../../../styles/theme';
+import { colors, radius, shadows, spacing, typography } from '../../../styles/theme';
 import { extractErrorMessage } from '../../../utils/formatters';
 
 const ArticulationScreen = ({ navigation }) => {
@@ -269,9 +269,9 @@ const styles = StyleSheet.create({
   drillTitle: { ...typography.heading, marginTop: spacing.sm },
   sentence: { ...typography.body, fontStyle: 'italic', marginTop: spacing.sm },
   stressBox: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
+    ...shadows.inset,
+    borderRadius: radius.md,
+    padding: spacing.md,
     marginTop: spacing.sm,
   },
   stressLabel: { ...typography.label, fontSize: 10, color: colors.primary },
@@ -282,8 +282,8 @@ const styles = StyleSheet.create({
   btn: { flex: 1, minHeight: 42 },
   replayBtn: { minHeight: 42, paddingHorizontal: spacing.lg },
   feedbackBox: {
+    ...shadows.inset,
     marginTop: spacing.md,
-    backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
     padding: spacing.md,
   },
