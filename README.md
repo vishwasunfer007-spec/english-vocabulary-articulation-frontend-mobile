@@ -1,6 +1,13 @@
-# English Vocabulary & Articulation App — Mobile Frontend
-
-Cross-platform mobile app built with **React Native + Expo SDK 58 (JavaScript + `StyleSheet`)** featuring a pure `#FFFFFF` white canvas paired with a **hybrid Neumorphism + Glassmorphism** UI/UX design system and a **Gemini Live–style hands-free AI Voice Agent**.
+<div align="center">
+  <img src="assets/applogo.png" alt="English Vocabulary & Articulation Logo" width="132" />
+  <h1>English Vocabulary &amp; Articulation App</h1>
+  <p><strong>Mobile Frontend</strong> — React Native + Expo SDK 58 • Pure <code>#FFFFFF</code> Neumorphism + Glassmorphism UI • Live Sarvam AI Voice Agent</p>
+  <p>
+    <a href="https://english-vocabulary-articulation-api.vercel.app/api/v1/health/integrations"><strong>Live Backend API</strong></a> •
+    <a href="https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-apis">Backend Repo</a> •
+    <a href="https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-admin">Admin Repo</a>
+  </p>
+</div>
 
 ---
 
@@ -8,11 +15,11 @@ Cross-platform mobile app built with **React Native + Expo SDK 58 (JavaScript + 
 
 The **English Vocabulary & Articulation App** helps students, job seekers, and working professionals build vocabulary and speak clearly and confidently in **10–15 minutes a day**. It is organized as three connected repositories sharing one live REST API:
 
-| Part | Stack & Hosting | Repository / Live Link |
-|---|---|---|
-| **Mobile App** *(this repo)* | React Native + Expo SDK 58 (EAS Builds) | [english-vocabulary-articulation-frontend-mobile](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-frontend-mobile) |
-| **Backend REST API** | Node.js + Express + MongoDB Atlas (Vercel) | [english-vocabulary-articulation-apis](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-apis) • [Live API](https://english-vocabulary-articulation-api.vercel.app/api/v1) |
-| **Web Admin Panel** | React 19 + Vite 6 (Firebase Hosting) | [english-vocabulary-articulation-admin](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-admin) • `englishvoca-admin` |
+| Part | Stack & Hosting | Key Modules | Repository / Live Link |
+|---|---|---|---|
+| **Mobile App** *(this repo)* | React Native + Expo SDK 58 (EAS Builds) | Onboarding, Learn Hub, Daily Vocab, Dictionary, Flashcards, Articulation, **Live AI Voice Call (Auto Mic)**, Speak & Translate, Quizzes, Challenges, Motivation Hub | [english-vocabulary-articulation-frontend-mobile](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-frontend-mobile) |
+| **Backend REST API** | Node.js + Express + MongoDB Atlas (Vercel) | 16 modular REST APIs, JWT refresh auth, **Sarvam AI** (`105b` Agent, `bulbul:v3` TTS, `saarika:v2.5` STT, `mayura:v1` Translate), EJS `/api-tester` | [english-vocabulary-articulation-apis](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-apis) • [Live API](https://english-vocabulary-articulation-api.vercel.app/api/v1) |
+| **Web Admin Panel** | React 19 + Vite 6 (Firebase Hosting) | Role-protected Login, Overview & Live API Health, Vocabulary CMS, Quizzes, Users, Challenges, Pilot Feedback | [english-vocabulary-articulation-admin](https://github.com/vishwasunfer007-spec/english-vocabulary-articulation-admin) • `englishvoca-admin` |
 
 ```mermaid
 flowchart LR
